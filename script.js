@@ -1,8 +1,10 @@
+const DRAFT_KEY = 'voyager_subscribe_draft';
+
 const form = document.querySelector('.subscribe-form');
 const nameInput = document.getElementById('subscriber-name');
 const emailInput = document.getElementById('email');
 const emailFeedback = document.getElementById('email-feedback'); 
-const submitBtn = document.querySelector('.primary-button');
+const submitBtn = document.getElementById('submit-btn');
 const greetingMsg = document.getElementById('greeting-message');
 const message = document.getElementById('result-message');
 const planStarlight = document.getElementById('plan-starlight');
@@ -11,6 +13,17 @@ const vipArea = document.getElementById('vip-area');
 const vipKitCheck = document.getElementById('vip-kit-check');
 const addressField = document.getElementById('address-field');
 const addressInput = document.getElementById('address');
+
+const step1El = document.getElementById('step-1');
+const step2El = document.getElementById('step-2');
+const stepIndicator = document.getElementById('step-indicator');
+const stepItems = document.querySelectorAll('.step-item');
+const nextStepBtn = document.getElementById('next-step-btn');
+const prevStepBtn = document.getElementById('prev-step-btn');
+const restoreBanner = document.getElementById('restore-banner');
+const bannerResetBtn = document.getElementById('banner-reset-btn');
+const resetStep1Btn = document.getElementById('reset-step1-btn');
+const resetStep2Btn = document.getElementById('reset-step2-btn');
 
 const tabButtons = document.querySelectorAll('.tab-btn');
 const tabContents = document.querySelectorAll('.tab-content');
@@ -50,6 +63,8 @@ const modalSubscribeBtn = document.getElementById('modal-subscribe-btn');
 const modalCloseTriggers = document.querySelectorAll('[data-modal-close]');
 
 const accordionTriggers = document.querySelectorAll('.accordion-trigger');
+
+let currentStep = 1;
 
 const articleData = {
     'article-1': {
@@ -105,6 +120,195 @@ const articleData = {
         ]
     }
 };
+
+function saveDraft() {
+    const draft = {
+        step: currentStep,
+        starlight: planStarlight.checked,
+        deepspace: planDeepspace.checked,
+        vipKit: vipKitCheck.checked,
+        name: nameInput.value,
+        email: emailInput.value,
+        address: addressInput.value
+    };
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+}
+
+function clearDraft() {
+    sessionStorage.removeItem(DRAFT_KEY);
+}
+
+function updateStepUI(step) {
+    currentStep = step;
+    step1El.hidden = step !== 1;
+    step2El.hidden = step !== 2;
+
+    stepItems.forEach(item => {
+        const itemStep = Number(item.getAttribute('data-step'));
+        item.classList.remove('active', 'completed');
+        item.removeAttribute('aria-current');
+
+        if (itemStep === step) {
+            item.classList.add('active');
+            item.setAttribute('aria-current', 'step');
+        } else if (itemStep < step) {
+            item.classList.add('completed');
+        }
+    });
+}
+
+function updateGreeting() {
+    const currentName = nameInput.value.trim();
+    if (currentName.length > 0) {
+        greetingMsg.innerText = `✨ ${currentName}님, 환영합니다! 궤도 정보를 확인해 주세요.`;
+        greetingMsg.classList.add('active');
+    } else if (currentStep === 2) {
+        greetingMsg.innerText = '이름과 이메일을 입력하여 탑승권을 발급받아 보세요!';
+        greetingMsg.classList.remove('active');
+    } else {
+        greetingMsg.innerText = '원하는 궤도를 선택하고 탑승을 시작해 보세요!';
+        greetingMsg.classList.remove('active');
+    }
+}
+
+function updateEmailFeedback() {
+    const currentEmail = emailInput.value.trim();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (currentEmail === '') {
+        emailFeedback.style.color = '#cbd5e1';
+        emailFeedback.innerText = '수신 가능한 이메일을 입력해 주세요.';
+    } else if (!emailRegex.test(currentEmail)) {
+        emailFeedback.style.color = '#ff6b7a';
+        emailFeedback.innerText = "⚠ [오류] 이메일 주소에 '@'와 도메인(.)을 정확히 포함해 주세요.";
+    } else {
+        emailFeedback.style.color = '#4ade80';
+        emailFeedback.innerText = '✓ [확인] 올바른 이메일 형식입니다.';
+    }
+}
+
+function updateVipAddressField() {
+    if (vipKitCheck.checked) {
+        addressField.style.display = 'block';
+        addressInput.disabled = false;
+    } else {
+        addressField.style.display = 'none';
+        addressInput.disabled = true;
+        addressInput.value = '';
+    }
+}
+
+function updatePlanTheme() {
+    const isStar = planStarlight.checked;
+    const isDeep = planDeepspace.checked;
+    
+    document.body.classList.remove('theme-starlight', 'theme-deepspace');
+    
+    if (isStar && isDeep) {
+        vipArea.style.display = 'block';
+        document.body.classList.add('theme-starlight');
+        submitBtn.innerText = '통합 궤도(VIP) 탑승하기';
+        submitBtn.style.background = 'linear-gradient(135deg, #f6d365, #3a7bd5)';
+    } else {
+        vipArea.style.display = 'none';
+        vipKitCheck.checked = false;
+        updateVipAddressField();
+        
+        if (isStar) {
+            document.body.classList.add('theme-starlight');
+            submitBtn.innerText = '스타라이트 탑승하기';
+            submitBtn.style.background = 'linear-gradient(135deg, #f6d365, #fda085)';
+        } else if (isDeep) {
+            document.body.classList.add('theme-deepspace');
+            submitBtn.innerText = '딥 스페이스 탑승하기';
+            submitBtn.style.background = 'linear-gradient(135deg, #70678a, #3a3252)';
+        } else {
+            submitBtn.innerText = '보이저스 노트 탑승하기';
+            submitBtn.style.background = 'linear-gradient(135deg, #475569, #1e293b)';
+        }
+    }
+}
+
+function resetDraftForm() {
+    planStarlight.checked = false;
+    planDeepspace.checked = false;
+    vipKitCheck.checked = false;
+    nameInput.value = '';
+    emailInput.value = '';
+    addressInput.value = '';
+    message.innerText = '';
+    restoreBanner.hidden = true;
+
+    updateStepUI(1);
+    updatePlanTheme();
+    updateGreeting();
+    updateEmailFeedback();
+    clearDraft();
+}
+
+function restoreDraft() {
+    const raw = sessionStorage.getItem(DRAFT_KEY);
+    if (!raw) return;
+
+    let draft;
+    try {
+        draft = JSON.parse(raw);
+    } catch (e) {
+        clearDraft();
+        return;
+    }
+
+    const hasData = draft.step === 2 || draft.starlight || draft.deepspace || draft.vipKit || draft.name || draft.email || draft.address;
+    if (!hasData) return;
+
+    planStarlight.checked = Boolean(draft.starlight);
+    planDeepspace.checked = Boolean(draft.deepspace);
+    updatePlanTheme();
+
+    if (draft.starlight && draft.deepspace) {
+        vipKitCheck.checked = Boolean(draft.vipKit);
+        updateVipAddressField();
+    }
+
+    nameInput.value = draft.name || '';
+    emailInput.value = draft.email || '';
+    if (vipKitCheck.checked) {
+        addressInput.value = draft.address || '';
+    }
+
+    updateStepUI(draft.step === 2 ? 2 : 1);
+    updateGreeting();
+    updateEmailFeedback();
+    restoreBanner.hidden = false;
+}
+
+nextStepBtn.addEventListener('click', function() {
+    if (!planStarlight.checked && !planDeepspace.checked) {
+        message.innerText = '⚠ [오류] 최소 하나의 궤도를 선택해 주세요.';
+        message.style.color = '#ff6b7a';
+        return;
+    }
+    message.innerText = '';
+    updateStepUI(2);
+    updateGreeting();
+    saveDraft();
+    nameInput.focus();
+});
+
+prevStepBtn.addEventListener('click', function() {
+    message.innerText = '';
+    updateStepUI(1);
+    updateGreeting();
+    saveDraft();
+});
+
+[bannerResetBtn, resetStep1Btn, resetStep2Btn].forEach(btn => {
+    btn.addEventListener('click', function() {
+        resetDraftForm();
+        message.innerText = 'ℹ [안내] 작성 내용을 초기화했습니다. 1단계부터 다시 시작해 주세요.';
+        message.style.color = '#f6d365';
+    });
+});
 
 let lastFocusedElement = null;
 let currentModalCategory = null;
@@ -167,12 +371,20 @@ modalSubscribeBtn.addEventListener('click', function() {
     const selectedCategory = currentModalCategory;
     closeModal();
 
+    ticketArea.style.display = 'none';
+    form.style.display = 'flex';
+    greetingMsg.style.display = 'block';
+    stepIndicator.style.display = 'flex';
+
     if (selectedCategory === 'starlight') {
         planStarlight.checked = true;
     } else if (selectedCategory === 'deepspace') {
         planDeepspace.checked = true;
     }
     updatePlanTheme();
+    updateStepUI(2);
+    updateGreeting();
+    saveDraft();
 
     document.getElementById('subscribe').scrollIntoView({ behavior: 'smooth' });
     nameInput.focus({ preventScroll: true });
@@ -198,74 +410,30 @@ accordionTriggers.forEach(trigger => {
 });
 
 nameInput.addEventListener('input', function() {
-    let currentName = this.value.trim();
-    if (currentName.length > 0) {
-        greetingMsg.innerText = `✨ ${currentName}님, 환영합니다! 궤도를 설정해 주세요.`;
-        greetingMsg.classList.add('active'); 
-    } else {
-        greetingMsg.innerText = "이름을 입력하여 궤도를 설정해 보세요!";
-        greetingMsg.classList.remove('active');
-    }
+    updateGreeting();
+    saveDraft();
 });
 
 emailInput.addEventListener('input', function() {
-    let currentEmail = this.value.trim();
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; 
-    
-    if (currentEmail === "") {
-        emailFeedback.style.color = '#cbd5e1';
-        emailFeedback.innerText = '수신 가능한 이메일을 입력해 주세요.';
-    } else if (!emailRegex.test(currentEmail)) {
-        emailFeedback.style.color = '#ff6b7a';
-        emailFeedback.innerText = "⚠ [오류] 이메일 주소에 '@'와 도메인(.)을 정확히 포함해 주세요.";
-    } else {
-        emailFeedback.style.color = '#4ade80';
-        emailFeedback.innerText = "✓ [확인] 올바른 이메일 형식입니다.";
-    }
+    updateEmailFeedback();
+    saveDraft();
 });
 
-function updatePlanTheme() {
-    const isStar = planStarlight.checked;
-    const isDeep = planDeepspace.checked;
-    
-    document.body.classList.remove('theme-starlight', 'theme-deepspace');
-    
-    if (isStar && isDeep) {
-        vipArea.style.display = 'block';
-        document.body.classList.add('theme-starlight');
-        submitBtn.innerText = "통합 궤도(VIP) 탑승하기";
-        submitBtn.style.background = "linear-gradient(135deg, #f6d365, #3a7bd5)";
-    } else {
-        vipArea.style.display = 'none';
-        vipKitCheck.checked = false; 
-        vipKitCheck.dispatchEvent(new Event('change')); 
-        
-        if (isStar) {
-            document.body.classList.add('theme-starlight');
-            submitBtn.innerText = "스타라이트 탑승하기";
-            submitBtn.style.background = "linear-gradient(135deg, #f6d365, #fda085)";
-        } else if (isDeep) {
-            document.body.classList.add('theme-deepspace');
-            submitBtn.innerText = "딥 스페이스 탑승하기";
-            submitBtn.style.background = "linear-gradient(135deg, #70678a, #3a3252)"; 
-        } else {
-            submitBtn.innerText = "보이저스 노트 탑승하기";
-            submitBtn.style.background = "linear-gradient(135deg, #475569, #1e293b)"; 
-        }
-    }
-}
-planStarlight.addEventListener('change', updatePlanTheme);
-planDeepspace.addEventListener('change', updatePlanTheme);
+addressInput.addEventListener('input', saveDraft);
+
+planStarlight.addEventListener('change', function() {
+    updatePlanTheme();
+    saveDraft();
+});
+
+planDeepspace.addEventListener('change', function() {
+    updatePlanTheme();
+    saveDraft();
+});
 
 vipKitCheck.addEventListener('change', function() {
-    if (this.checked) {
-        addressField.style.display = 'block';
-        addressInput.disabled = false;
-    } else {
-        addressField.style.display = 'none';
-        addressInput.disabled = true;
-        addressInput.value = '';
-    }
+    updateVipAddressField();
+    saveDraft();
 });
 
 tabButtons.forEach(button => {
@@ -286,47 +454,55 @@ tabButtons.forEach(button => {
 form.addEventListener('submit', function(event) {
     event.preventDefault(); 
 
-    let userName = nameInput.value.trim();
-    let userEmail = emailInput.value.trim();
+    const userName = nameInput.value.trim();
+    const userEmail = emailInput.value.trim();
     const isStar = planStarlight.checked;
     const isDeep = planDeepspace.checked;
-    let isKitChecked = vipKitCheck.checked;
-    let userAddress = addressInput.value.trim();
+    const isKitChecked = vipKitCheck.checked;
+    const userAddress = addressInput.value.trim();
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    if (userName === "") {
-        message.innerText = "⚠ [오류] 이름을 입력해 주세요.";
-        message.style.color = "#ff6b7a"; return;
-    } 
-    if (userEmail === "" || !emailRegex.test(userEmail)) {
-        message.innerText = "⚠ [오류] 유효한 이메일 주소를 입력해 주세요. (@ 포함)";
-        message.style.color = "#ff6b7a"; return;
-    } 
     if (!isStar && !isDeep) {
-        message.innerText = "⚠ [오류] 최소 하나의 궤도를 선택해 주세요.";
-        message.style.color = "#ff6b7a"; return;
+        updateStepUI(1);
+        message.innerText = '⚠ [오류] 최소 하나의 궤도를 선택해 주세요.';
+        message.style.color = '#ff6b7a';
+        return;
     }
-    if (isKitChecked && userAddress === "") {
-        message.innerText = "⚠ [오류] 웰컴 키트를 받을 배송지 주소를 입력해 주세요.";
-        message.style.color = "#ff6b7a"; return;
+    if (userName === '') {
+        message.innerText = '⚠ [오류] 이름을 입력해 주세요.';
+        message.style.color = '#ff6b7a';
+        return;
+    } 
+    if (userEmail === '' || !emailRegex.test(userEmail)) {
+        message.innerText = '⚠ [오류] 유효한 이메일 주소를 입력해 주세요. (@ 포함)';
+        message.style.color = '#ff6b7a';
+        return;
+    } 
+    if (isKitChecked && userAddress === '') {
+        message.innerText = '⚠ [오류] 웰컴 키트를 받을 배송지 주소를 입력해 주세요.';
+        message.style.color = '#ff6b7a';
+        return;
     }
     
-    message.innerText = "";
+    message.innerText = '';
     
-    let originalBtnText = submitBtn.innerText;
+    const originalBtnText = submitBtn.innerText;
     submitBtn.disabled = true;
-    submitBtn.innerText = "탑승권 발급 중... 🚀";
-    submitBtn.style.opacity = "0.6";
-    submitBtn.style.cursor = "not-allowed";
+    submitBtn.innerText = '탑승권 발급 중... 🚀';
+    submitBtn.style.opacity = '0.6';
+    submitBtn.style.cursor = 'not-allowed';
 
     setTimeout(function() {
         submitBtn.disabled = false;
         submitBtn.innerText = originalBtnText;
-        submitBtn.style.opacity = "1";
-        submitBtn.style.cursor = "pointer";
+        submitBtn.style.opacity = '1';
+        submitBtn.style.cursor = 'pointer';
 
+        clearDraft();
+        restoreBanner.hidden = true;
         form.style.display = 'none';
         greetingMsg.style.display = 'none';
+        stepIndicator.style.display = 'none';
         ticketHeader.classList.remove('header-starlight', 'header-deepspace');
         
         if (isStar && isDeep) {
@@ -357,12 +533,15 @@ form.addEventListener('submit', function(event) {
 });
 
 cancelTicketBtn.addEventListener('click', function() {
-    if (confirm("정말 탑승을 취소하시겠습니까?\n취소하더라도 기존에 입력한 정보는 유지됩니다.")) {
+    if (confirm('정말 탑승을 취소하시겠습니까?\n취소하더라도 기존에 입력한 정보는 유지됩니다.')) {
         ticketArea.style.display = 'none'; 
         form.style.display = 'flex'; 
         greetingMsg.style.display = 'block';
-        message.innerText = "ℹ [안내] 탑승이 취소되었습니다. 궤도를 다시 확인하고 설정해 주세요.";
-        message.style.color = "#f6d365"; 
+        stepIndicator.style.display = 'flex';
+        updateStepUI(1);
+        saveDraft();
+        message.innerText = 'ℹ [안내] 탑승이 취소되었습니다. 궤도를 다시 확인하고 설정해 주세요.';
+        message.style.color = '#f6d365'; 
     }
 });
 
@@ -439,7 +618,7 @@ if (archiveList) {
     if (isTotalEmpty) {
         archiveList.style.display = 'none';
         emptyState.style.display = 'block';
-        emptyMessage.innerText = "아직 발행된 아티클이 없습니다. 곧 첫 번째 아티클이 발행될 예정입니다.";
+        emptyMessage.innerText = '아직 발행된 아티클이 없습니다. 곧 첫 번째 아티클이 발행될 예정입니다.';
         countNumber.innerText = '0';
     }
 
@@ -467,7 +646,7 @@ if (archiveList) {
             if (visibleCount === 0) {
                 archiveList.style.display = 'none';
                 emptyState.style.display = 'block';
-                emptyMessage.innerText = "선택한 조건에 맞는 아티클이 없습니다.";
+                emptyMessage.innerText = '선택한 조건에 맞는 아티클이 없습니다.';
             } else {
                 archiveList.style.display = 'grid';
                 emptyState.style.display = 'none';
@@ -475,3 +654,5 @@ if (archiveList) {
         });
     });
 }
+
+restoreDraft();
