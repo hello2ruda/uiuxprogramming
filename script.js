@@ -209,6 +209,7 @@ function updatePlanTheme() {
         document.body.classList.add('theme-starlight');
         submitBtn.innerText = '통합 궤도(VIP) 탑승하기';
         submitBtn.style.background = 'linear-gradient(135deg, #f6d365, #3a7bd5)';
+        submitBtn.style.color = '#ffffff';
     } else {
         vipArea.style.display = 'none';
         vipKitCheck.checked = false;
@@ -218,13 +219,16 @@ function updatePlanTheme() {
             document.body.classList.add('theme-starlight');
             submitBtn.innerText = '스타라이트 탑승하기';
             submitBtn.style.background = 'linear-gradient(135deg, #f6d365, #fda085)';
+            submitBtn.style.color = '#060814';
         } else if (isDeep) {
             document.body.classList.add('theme-deepspace');
             submitBtn.innerText = '딥 스페이스 탑승하기';
             submitBtn.style.background = 'linear-gradient(135deg, #70678a, #3a3252)';
+            submitBtn.style.color = '#ffffff';
         } else {
             submitBtn.innerText = '보이저스 노트 탑승하기';
             submitBtn.style.background = 'linear-gradient(135deg, #475569, #1e293b)';
+            submitBtn.style.color = '#ffffff';
         }
     }
 }

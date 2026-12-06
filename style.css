@@ -746,12 +746,13 @@ input:focus, select:focus {
 
 .ticket-header { padding: 16px; text-align: center; transition: background 0.3s ease; }
 .header-starlight { background: linear-gradient(135deg, #f6d365, #fda085); }
+.header-starlight h3 { color: #060814; }
 .header-deepspace { background: linear-gradient(135deg, #70678a, #3a3252); }
 .ticket-header h3 { margin: 0; font-size: 18px; color: #fff; letter-spacing: 4px; text-shadow: none; }
 
 .ticket-body { padding: 32px 40px; color: #cbd5e1; font-family: monospace; font-size: 16px; }
 .ticket-info-grid { display: flex; justify-content: space-between; }
-.info-group p { margin-bottom: 12px; }
+.info-group p { margin-bottom: 12px; word-break: break-word; }
 .info-group strong { color: #00d2ff; display: inline-block; width: 120px; }
 
 .stamp-container { text-align: right; margin-top: -45px; padding-right: 20px; position: relative; z-index: 1; }
@@ -789,6 +790,9 @@ input:focus, select:focus {
     h2 { font-size: 28px; }
     
     .ticket-info-grid { flex-direction: column; gap: 0; }
+    .ticket-body { padding: 24px 20px; font-size: 14px; }
+    .stamp-container { text-align: center; margin-top: 16px; padding-right: 0; }
+    .plan-buttons { flex-direction: column; gap: 12px; }
     .modal-footer { flex-direction: column; }
 
     .nav-container {
@@ -813,7 +817,8 @@ input:focus, select:focus {
 }
 
 @media (max-width: 390px) {
-    .site-header { padding-top: 24px; padding-bottom: 16px; }
+    .site-header { padding-top: 60px; padding-bottom: 16px; }
+    .info-group strong { width: 100px; }
     h1 { font-size: 28px; }
     h2 { font-size: 22px; }
     .content-section { padding: 24px 16px; }
