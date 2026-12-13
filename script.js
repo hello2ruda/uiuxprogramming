@@ -32,6 +32,10 @@ const ticketArea = document.getElementById('ticket-area');
 const ticketName = document.getElementById('ticket-name');
 const ticketPlan = document.getElementById('ticket-plan');
 const ticketNumber = document.getElementById('ticket-number');
+const ticketAddressRow = document.getElementById('ticket-address-row');
+const ticketAddress = document.getElementById('ticket-address');
+const goArchiveBtn = document.getElementById('go-archive-btn');
+const newTicketBtn = document.getElementById('new-ticket-btn');
 const cancelTicketBtn = document.getElementById('cancel-ticket-btn');
 const ticketEmail = document.getElementById('ticket-email');
 const ticketSeat = document.getElementById('ticket-seat');
@@ -65,6 +69,7 @@ const modalCloseTriggers = document.querySelectorAll('[data-modal-close]');
 const accordionTriggers = document.querySelectorAll('.accordion-trigger');
 
 let currentStep = 1;
+let lastIssuedFilter = 'all';
 
 const articleData = {
     'article-1': {
@@ -121,6 +126,28 @@ const articleData = {
     }
 };
 
+function setResultMessage(text, type = '') {
+    message.innerText = text;
+    message.classList.remove('status-error', 'status-info');
+    if (type) {
+        message.classList.add(`status-${type}`);
+    }
+}
+
+function showFormView() {
+    ticketArea.hidden = true;
+    form.hidden = false;
+    greetingMsg.hidden = false;
+    stepIndicator.hidden = false;
+}
+
+function showTicketView() {
+    form.hidden = true;
+    greetingMsg.hidden = true;
+    stepIndicator.hidden = true;
+    ticketArea.hidden = false;
+}
+
 function saveDraft() {
     const draft = {
         step: currentStep,
@@ -175,24 +202,25 @@ function updateEmailFeedback() {
     const currentEmail = emailInput.value.trim();
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+    emailFeedback.classList.remove('is-error', 'is-valid');
+
     if (currentEmail === '') {
-        emailFeedback.style.color = '#cbd5e1';
         emailFeedback.innerText = '수신 가능한 이메일을 입력해 주세요.';
     } else if (!emailRegex.test(currentEmail)) {
-        emailFeedback.style.color = '#ff6b7a';
+        emailFeedback.classList.add('is-error');
         emailFeedback.innerText = "⚠ [오류] 이메일 주소에 '@'와 도메인(.)을 정확히 포함해 주세요.";
     } else {
-        emailFeedback.style.color = '#4ade80';
+        emailFeedback.classList.add('is-valid');
         emailFeedback.innerText = '✓ [확인] 올바른 이메일 형식입니다.';
     }
 }
 
 function updateVipAddressField() {
     if (vipKitCheck.checked) {
-        addressField.style.display = 'block';
+        addressField.hidden = false;
         addressInput.disabled = false;
     } else {
-        addressField.style.display = 'none';
+        addressField.hidden = true;
         addressInput.disabled = true;
         addressInput.value = '';
     }
@@ -203,32 +231,29 @@ function updatePlanTheme() {
     const isDeep = planDeepspace.checked;
     
     document.body.classList.remove('theme-starlight', 'theme-deepspace');
+    submitBtn.classList.remove('btn-default', 'btn-starlight', 'btn-deepspace', 'btn-vip');
     
     if (isStar && isDeep) {
-        vipArea.style.display = 'block';
+        vipArea.hidden = false;
         document.body.classList.add('theme-starlight');
+        submitBtn.classList.add('btn-vip');
         submitBtn.innerText = '통합 궤도(VIP) 탑승하기';
-        submitBtn.style.background = 'linear-gradient(135deg, #f6d365, #3a7bd5)';
-        submitBtn.style.color = '#ffffff';
     } else {
-        vipArea.style.display = 'none';
+        vipArea.hidden = true;
         vipKitCheck.checked = false;
         updateVipAddressField();
         
         if (isStar) {
             document.body.classList.add('theme-starlight');
+            submitBtn.classList.add('btn-starlight');
             submitBtn.innerText = '스타라이트 탑승하기';
-            submitBtn.style.background = 'linear-gradient(135deg, #f6d365, #fda085)';
-            submitBtn.style.color = '#060814';
         } else if (isDeep) {
             document.body.classList.add('theme-deepspace');
+            submitBtn.classList.add('btn-deepspace');
             submitBtn.innerText = '딥 스페이스 탑승하기';
-            submitBtn.style.background = 'linear-gradient(135deg, #70678a, #3a3252)';
-            submitBtn.style.color = '#ffffff';
         } else {
+            submitBtn.classList.add('btn-default');
             submitBtn.innerText = '보이저스 노트 탑승하기';
-            submitBtn.style.background = 'linear-gradient(135deg, #475569, #1e293b)';
-            submitBtn.style.color = '#ffffff';
         }
     }
 }
@@ -240,7 +265,7 @@ function resetDraftForm() {
     nameInput.value = '';
     emailInput.value = '';
     addressInput.value = '';
-    message.innerText = '';
+    setResultMessage('');
     restoreBanner.hidden = true;
 
     updateStepUI(1);
@@ -288,11 +313,10 @@ function restoreDraft() {
 
 nextStepBtn.addEventListener('click', function() {
     if (!planStarlight.checked && !planDeepspace.checked) {
-        message.innerText = '⚠ [오류] 최소 하나의 궤도를 선택해 주세요.';
-        message.style.color = '#ff6b7a';
+        setResultMessage('⚠ [오류] 최소 하나의 궤도를 선택해 주세요.', 'error');
         return;
     }
-    message.innerText = '';
+    setResultMessage('');
     updateStepUI(2);
     updateGreeting();
     saveDraft();
@@ -300,7 +324,7 @@ nextStepBtn.addEventListener('click', function() {
 });
 
 prevStepBtn.addEventListener('click', function() {
-    message.innerText = '';
+    setResultMessage('');
     updateStepUI(1);
     updateGreeting();
     saveDraft();
@@ -309,8 +333,7 @@ prevStepBtn.addEventListener('click', function() {
 [bannerResetBtn, resetStep1Btn, resetStep2Btn].forEach(btn => {
     btn.addEventListener('click', function() {
         resetDraftForm();
-        message.innerText = 'ℹ [안내] 작성 내용을 초기화했습니다. 1단계부터 다시 시작해 주세요.';
-        message.style.color = '#f6d365';
+        setResultMessage('ℹ [안내] 작성 내용을 초기화했습니다. 1단계부터 다시 시작해 주세요.', 'info');
     });
 });
 
@@ -332,14 +355,14 @@ function openModal(articleId, triggerEl) {
     modalPoints.innerHTML = data.points.map(point => `<li>${point}</li>`).join('');
 
     articleModal.hidden = false;
-    document.body.style.overflow = 'hidden';
+    document.body.classList.add('no-scroll');
     modalCloseBtn.focus();
 }
 
 function closeModal() {
     if (articleModal.hidden) return;
     articleModal.hidden = true;
-    document.body.style.overflow = '';
+    document.body.classList.remove('no-scroll');
     if (lastFocusedElement) {
         lastFocusedElement.focus();
         lastFocusedElement = null;
@@ -374,11 +397,7 @@ document.addEventListener('keydown', function(event) {
 modalSubscribeBtn.addEventListener('click', function() {
     const selectedCategory = currentModalCategory;
     closeModal();
-
-    ticketArea.style.display = 'none';
-    form.style.display = 'flex';
-    greetingMsg.style.display = 'block';
-    stepIndicator.style.display = 'flex';
+    showFormView();
 
     if (selectedCategory === 'starlight') {
         planStarlight.checked = true;
@@ -468,60 +487,60 @@ form.addEventListener('submit', function(event) {
 
     if (!isStar && !isDeep) {
         updateStepUI(1);
-        message.innerText = '⚠ [오류] 최소 하나의 궤도를 선택해 주세요.';
-        message.style.color = '#ff6b7a';
+        setResultMessage('⚠ [오류] 최소 하나의 궤도를 선택해 주세요.', 'error');
         return;
     }
     if (userName === '') {
-        message.innerText = '⚠ [오류] 이름을 입력해 주세요.';
-        message.style.color = '#ff6b7a';
+        setResultMessage('⚠ [오류] 이름을 입력해 주세요.', 'error');
         return;
     } 
     if (userEmail === '' || !emailRegex.test(userEmail)) {
-        message.innerText = '⚠ [오류] 유효한 이메일 주소를 입력해 주세요. (@ 포함)';
-        message.style.color = '#ff6b7a';
+        setResultMessage('⚠ [오류] 유효한 이메일 주소를 입력해 주세요. (@ 포함)', 'error');
         return;
     } 
     if (isKitChecked && userAddress === '') {
-        message.innerText = '⚠ [오류] 웰컴 키트를 받을 배송지 주소를 입력해 주세요.';
-        message.style.color = '#ff6b7a';
+        setResultMessage('⚠ [오류] 실물 매거진을 받을 배송지 주소를 입력해 주세요.', 'error');
         return;
     }
     
-    message.innerText = '';
+    setResultMessage('');
     
     const originalBtnText = submitBtn.innerText;
     submitBtn.disabled = true;
     submitBtn.innerText = '탑승권 발급 중... 🚀';
-    submitBtn.style.opacity = '0.6';
-    submitBtn.style.cursor = 'not-allowed';
 
     setTimeout(function() {
         submitBtn.disabled = false;
         submitBtn.innerText = originalBtnText;
-        submitBtn.style.opacity = '1';
-        submitBtn.style.cursor = 'pointer';
 
         clearDraft();
         restoreBanner.hidden = true;
-        form.style.display = 'none';
-        greetingMsg.style.display = 'none';
-        stepIndicator.style.display = 'none';
         ticketHeader.classList.remove('header-starlight', 'header-deepspace');
         
         if (isStar && isDeep) {
             ticketPlan.innerText = '통합 궤도 (VIP)';
             ticketHeader.classList.add('header-starlight');
+            lastIssuedFilter = 'all';
         } else if (isStar) {
             ticketPlan.innerText = '스타라이트 라운지';
             ticketHeader.classList.add('header-starlight');
+            lastIssuedFilter = 'starlight';
         } else if (isDeep) {
             ticketPlan.innerText = '딥 스페이스 랩';
             ticketHeader.classList.add('header-deepspace');
+            lastIssuedFilter = 'deepspace';
         }
 
         ticketName.innerText = userName;
-        ticketEmail.innerText = userEmail; 
+        ticketEmail.innerText = userEmail;
+
+        if (isKitChecked && userAddress !== '') {
+            ticketAddress.innerText = userAddress;
+            ticketAddressRow.hidden = false;
+        } else {
+            ticketAddress.innerText = '';
+            ticketAddressRow.hidden = true;
+        }
         
         const zones = ['ALPHA', 'NEBULA', 'ORION', 'NOVA', 'ECHO'];
         ticketSeat.innerText = `${zones[Math.floor(Math.random() * zones.length)]} - ${Math.floor(Math.random() * 99) + 1}`;
@@ -532,20 +551,27 @@ form.addEventListener('submit', function(event) {
         const randomMinute = ['00', '15', '30', '45'][Math.floor(Math.random() * 4)];
         ticketTime.innerText = `${randomHour.toString().padStart(2, '0')}:${randomMinute}`;
         
-        ticketArea.style.display = 'block';
+        showTicketView();
     }, 1500);
+});
+
+goArchiveBtn.addEventListener('click', function() {
+    applyArchiveFilter(lastIssuedFilter);
+    document.getElementById('archive').scrollIntoView({ behavior: 'smooth' });
+});
+
+newTicketBtn.addEventListener('click', function() {
+    resetDraftForm();
+    showFormView();
+    setResultMessage('ℹ [안내] 새로운 탑승 신청을 시작합니다. 원하는 궤도를 선택해 주세요.', 'info');
 });
 
 cancelTicketBtn.addEventListener('click', function() {
     if (confirm('정말 탑승을 취소하시겠습니까?\n취소하더라도 기존에 입력한 정보는 유지됩니다.')) {
-        ticketArea.style.display = 'none'; 
-        form.style.display = 'flex'; 
-        greetingMsg.style.display = 'block';
-        stepIndicator.style.display = 'flex';
+        showFormView();
         updateStepUI(1);
         saveDraft();
-        message.innerText = 'ℹ [안내] 탑승이 취소되었습니다. 궤도를 다시 확인하고 설정해 주세요.';
-        message.style.color = '#f6d365'; 
+        setResultMessage('ℹ [안내] 탑승이 취소되었습니다. 궤도를 다시 확인하고 설정해 주세요.', 'info');
     }
 });
 
@@ -570,11 +596,11 @@ function toggleMenu(forceClose = false) {
     if (willExpand) {
         primaryMenu.classList.add('open');
         overlay.classList.add('show');
-        document.body.style.overflow = 'hidden'; 
+        document.body.classList.add('no-scroll');
     } else {
         primaryMenu.classList.remove('open');
         overlay.classList.remove('show');
-        document.body.style.overflow = ''; 
+        document.body.classList.remove('no-scroll');
     }
 }
 
@@ -616,45 +642,46 @@ const observer = new IntersectionObserver((entries) => {
 
 sections.forEach(section => observer.observe(section));
 
-if (archiveList) {
-    const isTotalEmpty = archiveCards.length === 0;
+function applyArchiveFilter(filterValue) {
+    if (!archiveList || archiveCards.length === 0) return;
 
-    if (isTotalEmpty) {
-        archiveList.style.display = 'none';
-        emptyState.style.display = 'block';
+    filterBtns.forEach(btn => {
+        const isSelected = btn.getAttribute('data-filter') === filterValue;
+        btn.setAttribute('aria-pressed', String(isSelected));
+    });
+
+    let visibleCount = 0;
+
+    archiveCards.forEach(card => {
+        const shouldShow = filterValue === 'all' || card.getAttribute('data-category') === filterValue;
+        card.hidden = !shouldShow;
+        if (shouldShow) visibleCount++;
+    });
+
+    countNumber.innerText = visibleCount;
+
+    if (visibleCount === 0) {
+        archiveList.hidden = true;
+        emptyState.hidden = false;
+        emptyMessage.innerText = '선택한 조건에 맞는 아티클이 없습니다.';
+    } else {
+        archiveList.hidden = false;
+        emptyState.hidden = true;
+    }
+}
+
+if (archiveList) {
+    if (archiveCards.length === 0) {
+        archiveList.hidden = true;
+        emptyState.hidden = false;
         emptyMessage.innerText = '아직 발행된 아티클이 없습니다. 곧 첫 번째 아티클이 발행될 예정입니다.';
         countNumber.innerText = '0';
     }
 
     filterBtns.forEach(btn => {
         btn.addEventListener('click', () => {
-            if (isTotalEmpty) return; 
-
-            filterBtns.forEach(b => b.setAttribute('aria-pressed', 'false'));
-            btn.setAttribute('aria-pressed', 'true');
-
-            const filterValue = btn.getAttribute('data-filter');
-            let visibleCount = 0;
-
-            archiveCards.forEach(card => {
-                if (filterValue === 'all' || card.getAttribute('data-category') === filterValue) {
-                    card.style.display = 'flex';
-                    visibleCount++;
-                } else {
-                    card.style.display = 'none';
-                }
-            });
-
-            countNumber.innerText = visibleCount;
-
-            if (visibleCount === 0) {
-                archiveList.style.display = 'none';
-                emptyState.style.display = 'block';
-                emptyMessage.innerText = '선택한 조건에 맞는 아티클이 없습니다.';
-            } else {
-                archiveList.style.display = 'grid';
-                emptyState.style.display = 'none';
-            }
+            if (archiveCards.length === 0) return;
+            applyArchiveFilter(btn.getAttribute('data-filter'));
         });
     });
 }

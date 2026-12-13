@@ -86,7 +86,7 @@
 
         <section id="archive" class="content-section">
             <h2>지난 아카이브 (Past Insights)</h2>
-            <p style="color: #cbd5e1; margin-bottom: 24px;">보이저스 노트가 그동안 탐사해 온 우주의 기록들입니다. 미리보기 버튼을 눌러 요약 내용을 확인해 보세요.</p>
+            <p class="section-intro">보이저스 노트가 그동안 탐사해 온 우주의 기록들입니다. 미리보기 버튼을 눌러 요약 내용을 확인해 보세요.</p>
 
             <div class="filter-container">
                 <button class="filter-btn" aria-pressed="true" data-filter="all">전체</button>
@@ -96,7 +96,7 @@
             </div>
 
             <div class="archive-info" aria-live="polite">
-                <p class="archive-count">현재 표시되는 아티클: <strong id="count-number" style="color:#00d2ff;">4</strong>개</p>
+                <p class="archive-count">현재 표시되는 아티클: <strong id="count-number" class="count-highlight">4</strong>개</p>
             </div>
 
             <div id="archive-list" class="archive-list">
@@ -126,7 +126,7 @@
                 </article>
             </div>
 
-            <div id="empty-state" class="empty-state" style="display: none;">
+            <div id="empty-state" class="empty-state" hidden>
                 <p id="empty-message">선택한 조건에 맞는 아티클이 없습니다.</p>
             </div>
         </section>
@@ -142,7 +142,7 @@
 
         <section id="faq" class="content-section">
             <h2>자주 묻는 질문 (FAQ)</h2>
-            <p style="color: #cbd5e1; margin-bottom: 24px;">탑승 전 궁금한 점을 클릭하여 확인해 보세요.</p>
+            <p class="section-intro">탑승 전 궁금한 점을 클릭하여 확인해 보세요.</p>
 
             <div class="accordion-list">
                 <div class="accordion-item">
@@ -233,8 +233,8 @@
                         </div>
                     </fieldset>
 
-                    <div id="vip-area" style="display: none; padding: 16px; background: rgba(246, 211, 101, 0.05); border: 1px dashed rgba(246, 211, 101, 0.3); border-radius: 8px;">
-                        <label for="vip-kit-check" style="color: #f6d365; font-size: 14px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                    <div id="vip-area" class="vip-area" hidden>
+                        <label for="vip-kit-check" class="vip-label">
                             <input type="checkbox" id="vip-kit-check"> [VIP 혜택] 실물 매거진 우편 수령하기
                         </label>
                     </div>
@@ -254,11 +254,11 @@
                         <label class="input-field" for="email">
                             이메일
                             <input type="email" id="email" name="email" placeholder="name@example.com" aria-describedby="email-feedback" required>
-                            <span id="email-feedback" style="font-size: 13px; font-weight: normal; margin-top: 6px; display: block; color: #cbd5e1;">수신 가능한 이메일을 입력해 주세요.</span>
+                            <span id="email-feedback" class="email-feedback">수신 가능한 이메일을 입력해 주세요.</span>
                         </label>
                     </div>
 
-                    <label class="input-field" for="address" id="address-field" style="display: none;">
+                    <label class="input-field" for="address" id="address-field" hidden>
                         배송지 주소 (VIP 실물 매거진 수령)
                         <input type="text" id="address" name="address" placeholder="우편물을 받을 주소를 입력해 주세요" disabled>
                     </label>
@@ -266,16 +266,16 @@
                     <div class="form-step-actions">
                         <div class="step-nav-row">
                             <button type="button" id="prev-step-btn" class="secondary-button">이전 단계</button>
-                            <button id="submit-btn" class="primary-button" type="submit">보이저스 노트 탑승하기</button>
+                            <button id="submit-btn" class="primary-button btn-default" type="submit">보이저스 노트 탑승하기</button>
                         </div>
                         <button type="button" id="reset-step2-btn" class="reset-draft-btn">처음부터 다시 작성</button>
                     </div>
                 </div>
 
-                <p id="result-message" role="alert" aria-live="assertive"></p>
+                <p id="result-message" class="result-message" role="alert" aria-live="assertive"></p>
             </form>
 
-            <div id="ticket-area" style="display: none;" class="ticket-card">
+            <div id="ticket-area" class="ticket-card" hidden>
                 <div class="ticket-header" id="ticket-header">
                     <h3>🪐 VOYAGER BOARDING PASS</h3>
                 </div>
@@ -286,7 +286,8 @@
                             <p><strong>NAME:</strong> <span id="ticket-name"></span></p>
                             <p><strong>E-MAIL:</strong> <span id="ticket-email"></span></p>
                             <p><strong>DESTINATION:</strong> <span id="ticket-plan"></span></p>
-                            <p><strong>FLIGHT NO:</strong> <span id="ticket-number"></span></p> 
+                            <p><strong>FLIGHT NO:</strong> <span id="ticket-number"></span></p>
+                            <p id="ticket-address-row" hidden><strong>DELIVERY:</strong> <span id="ticket-address"></span></p>
                         </div>
                         <div class="info-group">
                             <p><strong>SEAT:</strong> <span id="ticket-seat"></span></p>
@@ -302,6 +303,10 @@
                 </div>
                 
                 <div class="ticket-footer">
+                    <div class="ticket-next-actions">
+                        <button id="go-archive-btn" class="primary-button ticket-action-btn" type="button">내 궤도 아카이브 보러 가기</button>
+                        <button id="new-ticket-btn" class="secondary-button ticket-action-btn" type="button">새 탑승권 신청하기</button>
+                    </div>
                     <button id="cancel-ticket-btn" class="ticket-cancel-btn" type="button">탑승 취소 및 궤도 재설정</button>
                 </div>
             </div>
